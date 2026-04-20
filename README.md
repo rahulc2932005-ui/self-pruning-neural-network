@@ -1,36 +1,77 @@
-# Self-Pruning Neural Network (Tredence Case Study)
+# Self-Pruning Neural Network with Learnable Gates (PyTorch)
+### Tredence AI Engineering Internship Case Study
 
-This project implements a **self-pruning neural network** using PyTorch where each weight is controlled by a learnable gate.
+This project implements a **self-pruning neural network** in PyTorch where each weight is controlled by a **learnable gate**.  
+During training, the network learns which connections are unnecessary and gradually **prunes them automatically**.
 
-## Key Idea
+The goal is to demonstrate how **sparsity can be introduced during training** while maintaining classification performance.
 
-Each weight is multiplied by a gate value:
+---
+
+# Key Idea
+
+Each weight in the network has a corresponding **gate value**.
+
+During the forward pass:
 
 weight_pruned = weight × sigmoid(gate_score)
 
-An L1 penalty is applied on gate values to encourage sparsity.
+- If the gate approaches **0**, the connection effectively disappears.
+- If the gate approaches **1**, the connection is preserved.
+
+To encourage pruning, an **L1 sparsity penalty** is added to the loss function.
+
+Total Loss:
 
 Total Loss = CrossEntropyLoss + λ × SparsityLoss
 
-## Dataset
+Where:
 
-CIFAR-10  
-- 50,000 training images  
-- 10,000 test images  
+- CrossEntropyLoss → classification loss
+- SparsityLoss → L1 norm of gate values
+- λ (lambda) → sparsity regularization coefficient
+
+Increasing λ encourages more weights to be pruned.
+
+---
+
+# Dataset
+
+CIFAR-10 dataset
+
+- 60,000 images
 - 10 classes
+- 32 × 32 RGB images
 
-## Model Architecture
+Split:
 
-CNN:
+- 50,000 training images
+- 10,000 test images
 
-Conv(3→6) → MaxPool  
-Conv(6→16) → MaxPool  
+---
+
+# Model Architecture
+
+The model is a simple convolutional neural network with **prunable fully-connected layers**.
+
+Architecture:
+
+Conv2D (3 → 6, kernel=5)  
+MaxPool  
+Conv2D (6 → 16, kernel=5)  
+MaxPool  
 Flatten  
-PrunableLinear(400→120)  
-PrunableLinear(120→84)  
-PrunableLinear(84→10)
+PrunableLinear (400 → 120)  
+PrunableLinear (120 → 84)  
+PrunableLinear (84 → 10)
 
-## Experiments
+Only the **fully connected layers are prunable**.
+
+---
+
+# Experiments
+
+We trained the model using different values of the sparsity coefficient **λ** to observe the trade-off between **accuracy and sparsity**.
 
 | Lambda | Accuracy | Sparsity |
 |------|------|------|
@@ -38,14 +79,44 @@ PrunableLinear(84→10)
 | 0.01 | 47.75% | 98.26% |
 | 0.05 | 44.70% | 99.70% |
 
-Higher λ increases sparsity but reduces model accuracy.
+---
 
-## Gate Distribution
+# Key Insight
+
+The experiment demonstrates the expected **trade-off between model sparsity and classification accuracy**.
+
+- Increasing λ forces more gate values toward zero.
+- This removes more weights from the network.
+- However, excessive pruning reduces model capacity and lowers accuracy.
+
+Thus, selecting an appropriate λ allows balancing **model efficiency and predictive performance**.
+
+---
+
+# Gate Value Distribution
+
+The histogram below shows the distribution of learned gate values after training.
 
 ![Gate Distribution](gate_distribution.png)
 
-## Environment
+Most gate values move toward **zero**, meaning many weights were successfully pruned.
 
-Python  
-PyTorch  
-Google Colab GPU
+---
+
+# Implementation Details
+
+Framework: PyTorch  
+Language: Python  
+Platform: Google Colab (GPU)
+
+Training configuration:
+
+- Optimizer: Adam
+- Learning rate: 0.001
+- Batch size: 128
+- Epochs: 25
+- Dataset augmentation: random crop + horizontal flip
+
+---
+
+# Repository Structure
